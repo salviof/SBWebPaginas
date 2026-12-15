@@ -14,13 +14,6 @@ import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.permissoes.
 import com.super_bits.modulosSB.SBCore.modulos.Mensagens.FabMensagens;
 import com.super_bits.modulosSB.SBCore.modulos.objetos.InfoCampos.campoInstanciado.ItfCampoInstanciado;
 import com.super_bits.modulos.SBAcessosModel.view.FabAcaoPaginasDoSistema;
-import com.super_bits.modulosSB.SBCore.ConfigGeral.CarameloCode;
-import com.super_bits.modulosSB.SBCore.modulos.comunicacao.ComoDialogo;
-import com.super_bits.modulosSB.SBCore.modulos.comunicacao.FabTipoRespostaComunicacao;
-import com.super_bits.modulosSB.SBCore.modulos.comunicacao.ItfTipoCanalComunicacao;
-import com.super_bits.modulosSB.SBCore.modulos.objetos.dialogo.resposta.RespostaComunicacao;
-import com.super_bits.modulosSB.SBCore.modulos.servicosCore.ErroDetectandoTelaBloqueio;
-import com.super_bits.modulosSB.SBCore.modulos.servicosCore.ErroSelandoDialogo;
 import com.super_bits.modulosSB.webPaginas.ConfigGeral.SBWebPaginas;
 import com.super_bits.modulosSB.webPaginas.JSFBeans.modal.PgModalSBJSF;
 import com.super_bits.modulosSB.webPaginas.JSFManagedBeans.declarados.util.PgUtilTelefone;
@@ -49,12 +42,17 @@ import org.primefaces.PrimeFaces;
 import org.primefaces.context.PrimeFacesContext;
 import com.super_bits.modulosSB.webPaginas.JSFBeans.SBBeanModel.controller.PacoteExecucaoControllerJsonSimples;
 import com.super_bits.modulosSB.webPaginas.JSFManagedBeans.formularios.B_Pagina;
-import com.super_bits.modulosSB.webPaginas.JSFManagedBeans.formularios.interfaces.ItfB_Pagina;
+import java.lang.reflect.Proxy;
+import java.util.ConcurrentModificationException;
+import java.util.HashMap;
+import java.util.Map;
 import javax.faces.component.UIComponent;
 import javax.servlet.ServletException;
 import org.super_bits.tags.inputGenerico.InputGenerico;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSessionEvent;
+import javax.servlet.http.HttpSessionListener;
 
 /**
  *
@@ -580,6 +578,191 @@ public abstract class UtilSBWP_JSFTools {
         pRequisicao.setAttribute(WebPaginasServlet.NOME_BEAN_PACOTE_CONTROLLER_REQ, pPacote);
         RequestDispatcher despachadorDeRespostaParaRequisicao = pRequisicao.getRequestDispatcher(UtilSBWP_JSFTools.FORMULARIO_API_JSON_WEB_CONTROLLER);
         despachadorDeRespostaParaRequisicao.forward(pRequisicao, pResposta);
+    }
+
+    // ── Views @ViewScoped na sessão (Mojarra) ───────────────────────────────
+    // activeViewMaps:     viewMapId -> viewMap (aqui ficam as INSTÂNCIAS, JSF e CDI)
+    // activeViewContexts: viewMapId -> metadados CDI (ViewScopeContextObject)
+    public static final String ATRIBUTO_ACTIVE_VIEW_MAPS = "com.sun.faces.application.view.activeViewMaps";
+    public static final String ATRIBUTO_ACTIVE_VIEW_CONTEXTS = "com.sun.faces.application.view.activeViewContexts";
+    private static final String ATRIBUTO_VIEW_SCOPE_MANAGER = "com.sun.faces.application.view.viewScopeManager";
+
+    /**
+     * Localiza a view da sessão que contém a página informada. Não depende de
+     * FacesContext nem de requisição.
+     *
+     * @return viewMapId, ou null se a view não está mais na sessão
+     */
+    public static String getIdViewMapPorPaginaInstanciaID(HttpSession pSessao, String pPaginaInstanciaID) {
+        Map.Entry<String, Object> view = localizarViewPorPaginaInstanciaID(pSessao, pPaginaInstanciaID);
+        return view == null ? null : view.getKey();
+    }
+
+    /**
+     * @return a página (bean @ViewScoped) com o paginaInstanciaID informado, ou
+     * null
+     */
+    public static B_Pagina getPaginaPorInstanciaID(HttpSession pSessao, String pPaginaInstanciaID) {
+        Map.Entry<String, Object> view = localizarViewPorPaginaInstanciaID(pSessao, pPaginaInstanciaID);
+        return view == null ? null : getPaginaDoViewMap(view.getValue(), pPaginaInstanciaID);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> getActiveViewMaps(HttpSession pSessao) {
+        try {
+            return (Map<String, Object>) pSessao.getAttribute(ATRIBUTO_ACTIVE_VIEW_MAPS);
+        } catch (IllegalStateException sessaoInvalidada) {
+            return null;
+        }
+    }
+
+    private static Map.Entry<String, Object> localizarViewPorPaginaInstanciaID(HttpSession pSessao, String pPaginaInstanciaID) {
+        if (pSessao == null || pPaginaInstanciaID == null) {
+            return null;
+        }
+        Map<String, Object> viewMaps = getActiveViewMaps(pSessao);
+        if (viewMaps == null) {
+            return null;
+        }
+        synchronized (viewMaps) { // Mojarra cria como Collections.synchronizedMap
+            for (Map.Entry<String, Object> view : viewMaps.entrySet()) {
+                if (getPaginaDoViewMap(view.getValue(), pPaginaInstanciaID) != null) {
+                    return new HashMap.SimpleEntry<>(view.getKey(), view.getValue());
+                }
+            }
+        }
+        return null;
+    }
+
+    private static B_Pagina getPaginaDoViewMap(Object pViewMap, String pPaginaInstanciaID) {
+        if (!(pViewMap instanceof Map)) {
+            return null;
+        }
+        try {
+            // o viewMap não é thread-safe: outra aba pode estar alterando o dela
+            for (Object bean : ((Map<?, ?>) pViewMap).values()) {
+                if (bean instanceof B_Pagina && pPaginaInstanciaID.equals(((B_Pagina) bean).getPaginaInstanciaID())) {
+                    return (B_Pagina) bean;
+                }
+            }
+        } catch (ConcurrentModificationException viewEmUso) {
+            // view sendo alterada por uma requisição: não é a nossa view expirada
+        }
+        return null;
+    }
+
+    /**
+     * Destrói OFICIALMENTE apenas a view que contém a página informada, usando
+     * o próprio Mojarra.
+     *
+     * Sem FacesContext, o único caminho do Mojarra que destrói view scoped é
+     * ViewScopeManager.sessionDestroyed — o mesmo usado quando a sessão expira.
+     * Ele chama contextual.destroy (CDI) / beanManager.destroy (@ManagedBean),
+     * disparando o @PreDestroy dos beans da view.
+     *
+     * Para não derrubar as outras views da sessão, ele recebe uma "fatia" da
+     * sessão contendo somente esta view.
+     *
+     * @return true se a view foi entregue ao Mojarra para destruição
+     */
+    @SuppressWarnings("unchecked")
+    public static boolean destruirViewViaMojarra(HttpSession pSessao, String pPaginaInstanciaID) {
+        if (pSessao == null || pPaginaInstanciaID == null) {
+            return false;
+        }
+        try {
+            Object viewScopeManager = pSessao.getServletContext().getAttribute(ATRIBUTO_VIEW_SCOPE_MANAGER);
+            if (!(viewScopeManager instanceof HttpSessionListener)) {
+                return false;
+            }
+
+            // 1) retira a view da sessão real (nenhuma requisição nova a encontra mais)
+            Map<String, Object> activeViewMaps = getActiveViewMaps(pSessao);
+            if (activeViewMaps == null) {
+                return false;
+            }
+            String idViewMap;
+            Object viewMap;
+            synchronized (activeViewMaps) {
+                idViewMap = getIdViewMapPorPaginaInstanciaID(pSessao, pPaginaInstanciaID);
+                if (idViewMap == null) {
+                    return false; // já destruída (LRU do Mojarra ou sessão expirada)
+                }
+                viewMap = activeViewMaps.remove(idViewMap);
+            }
+            Object contextMapCDI = null;
+            Map<Object, Object> activeViewContexts = (Map<Object, Object>) pSessao.getAttribute(ATRIBUTO_ACTIVE_VIEW_CONTEXTS);
+            if (activeViewContexts != null) {
+                contextMapCDI = activeViewContexts.remove(idViewMap);
+            }
+
+            // 2) sessão "fatiada" só com esta view
+            HttpSession sessaoFatiada = criarSessaoFatiada(pSessao, idViewMap, viewMap, contextMapCDI);
+
+            // 3) Mojarra destrói a view (dispara @PreDestroy)
+            ((HttpSessionListener) viewScopeManager).sessionDestroyed(new HttpSessionEvent(sessaoFatiada));
+            return true;
+
+        } catch (IllegalStateException sessaoInvalidada) {
+            // sessão já invalidada: o próprio Mojarra já destruiu as views
+            return false;
+        } catch (Throwable t) {
+            SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro destruindo view scoped via Mojarra", t);
+            return false;
+        }
+    }
+
+    /**
+     * Proxy de HttpSession que expõe apenas uma view nos atributos de view
+     * scope do Mojarra. Escritas (setAttribute/removeAttribute/invalidate) são
+     * ignoradas e não tocam a sessão real.
+     */
+    private static HttpSession criarSessaoFatiada(HttpSession pSessaoReal, String pIdViewMap,
+            Object pViewMap, Object pContextMapCDI) {
+
+        final Map<String, Object> soEstaView = new HashMap<>();
+        soEstaView.put(pIdViewMap, pViewMap);
+        final Map<Object, Object> soEsteContexto = new HashMap<>();
+        if (pContextMapCDI != null) {
+            soEsteContexto.put(pIdViewMap, pContextMapCDI);
+        }
+
+        return (HttpSession) Proxy.newProxyInstance(
+                HttpSession.class.getClassLoader(), new Class<?>[]{HttpSession.class},
+                (proxy, metodo, args) -> {
+                    switch (metodo.getName()) {
+                        case "getAttribute":
+                            if (ATRIBUTO_ACTIVE_VIEW_MAPS.equals(args[0])) {
+                                return soEstaView;
+                            }
+                            if (ATRIBUTO_ACTIVE_VIEW_CONTEXTS.equals(args[0])) {
+                                return soEsteContexto.isEmpty() ? null : soEsteContexto;
+                            }
+                            return null;
+                        case "getServletContext":
+                            return pSessaoReal.getServletContext();
+                        case "getId":
+                            return pSessaoReal.getId();
+                        case "hashCode":
+                            return System.identityHashCode(proxy);
+                        case "equals":
+                            return proxy == args[0];
+                        case "toString":
+                            return "SessaoFatiadaView[" + pIdViewMap + "]";
+                        default:
+                            Class<?> tipo = metodo.getReturnType();
+                            if (tipo == boolean.class) {
+                                return false;
+                            }
+                            if (tipo == int.class) {
+                                return 0;
+                            }
+                            if (tipo == long.class) {
+                                return 0L;
+                            }
+                            return null;
+                    }
+                });
     }
 
 }

@@ -7,6 +7,7 @@ package com.super_bits.modulosSB.webPaginas.visualizacao;
 import com.super_bits.modulosSB.webPaginas.JSFManagedBeans.siteMap.MapaDeFormularios;
 import com.super_bits.modulosSB.SBCore.ConfigGeral.SBCore;
 import com.super_bits.modulosSB.SBCore.UtilGeral.MapaAcoesSistema;
+import com.super_bits.modulosSB.SBCore.UtilGeral.view.UtilCRCLayoutComponenteEmTelas;
 import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.permissoes.ItfAcaoFormulario;
 import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.permissoes.ItfAcaoGerenciarEntidade;
 import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.permissoes.token.ItfTokenAcessoDinamico;
@@ -19,6 +20,11 @@ import com.super_bits.modulosSB.webPaginas.util.UtilSBWP_JSFTools;
 import java.util.ArrayList;
 import java.util.List;
 import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.acoes.ComoAcaoDoSistema;
+import com.super_bits.modulosSB.SBCore.modulos.objetos.InfoCampos.campo.ItfCampoExibicaoFormulario;
+import com.super_bits.modulosSB.SBCore.modulos.view.fabricasCompVisual.componentes.FabCompVisualBotaoAcao;
+import com.super_bits.modulosSB.SBCore.modulos.view.telas.ItfTipoTela;
+import com.super_bits.modulosSB.SBCore.modulos.view.telas.LayoutComponentesEmTelaComGrupoDeAcoes;
+import com.super_bits.modulosSB.SBCore.modulos.view.telas.layout.ItfLayoutComponentesEmTela;
 
 /**
  *
@@ -180,6 +186,13 @@ public class ServicoVisuaslizacaoWebResponsivo extends ServicoVisualizacaoAbstra
     public ItfEstruturaDeFormuario getEstruturaFormulario(ComoAcaoDoSistema pAcaop) {
         ItfEstruturaDeFormuario estrutura = MapaDeFormularios.getEstruturaByNomeAcao(pAcaop.getAcaoDeGestaoEntidade().getNomeUnico());
         return estrutura;
+    }
+
+    @Override
+    public ItfLayoutComponentesEmTela getLayout(List<ItfCampoExibicaoFormulario> campos, List<ComoAcaoDoSistema> pAcoes, FabCompVisualBotaoAcao pTipoBotao, ItfTipoTela pTipoTEla, String pIdentificadorLayout, boolean pexpremerSeNaoCouber) {
+        LayoutComponentesEmTelaComGrupoDeAcoes novoLayout = UtilCRCLayoutComponenteEmTelas.gerarLayoutColunasComAcao(campos, pAcoes, FabCompVisualBotaoAcao.ICONE, pTipoTEla, pIdentificadorLayout, true);
+        return novoLayout;
+
     }
 
 }

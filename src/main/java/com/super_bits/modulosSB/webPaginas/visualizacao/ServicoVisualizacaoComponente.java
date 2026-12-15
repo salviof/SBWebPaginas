@@ -7,7 +7,9 @@ package com.super_bits.modulosSB.webPaginas.visualizacao;
 import com.super_bits.modulosSB.SBCore.ConfigGeral.SBCore;
 import com.super_bits.modulosSB.SBCore.modulos.objetos.InfoCampos.campo.FabTipoAtributoObjeto;
 import com.super_bits.modulosSB.SBCore.modulos.objetos.InfoCampos.campoInstanciado.ItfCampoInstanciado;
+import com.super_bits.modulosSB.SBCore.modulos.objetos.entidade.basico.ComoEntidadeReflexivel;
 import com.super_bits.modulosSB.SBCore.modulos.objetos.entidade.basico.ComoEntidadeSimples;
+import com.super_bits.modulosSB.SBCore.modulos.objetos.entidade.basico.ComoEntidadeSimplesSomenteLeitura;
 import com.super_bits.modulosSB.SBCore.modulos.objetos.entidade.basico.ComoStatus;
 import com.super_bits.modulosSB.SBCore.modulos.objetos.entidade.basico.ComoTemIcone;
 import java.util.ArrayList;
@@ -28,7 +30,7 @@ import javax.inject.Named;
 @RequestScoped
 public class ServicoVisualizacaoComponente {
 
-    private static Map<ComoEntidadeSimples, TIPO_VISUALIZACAO> MAPA_ENTIDADES = new HashMap<>();
+    private static Map<ComoEntidadeSimplesSomenteLeitura, TIPO_VISUALIZACAO> MAPA_ENTIDADES = new HashMap<>();
 
     enum TIPO_VISUALIZACAO {
         APENAS_NOME,
@@ -39,16 +41,17 @@ public class ServicoVisualizacaoComponente {
 
     }
 
-    public synchronized TIPO_VISUALIZACAO getTipoVisualizacao(ComoEntidadeSimples pItem) {
+    public synchronized TIPO_VISUALIZACAO getTipoVisualizacao(ComoEntidadeSimplesSomenteLeitura pItem) {
         if (MAPA_ENTIDADES.containsKey(pItem)) {
             return MAPA_ENTIDADES.get(pItem);
         }
+        if (pItem instanceof ComoEntidadeSimples) {
+            if (!(isItemPossuiIcone(pItem) && isItemPossuiCor(pItem)) && ((ComoEntidadeSimples) pItem).isTemImagemPequenaAdicionada()) {
+                if (pItem.getImgPequena() != null) {
 
-        if (!(isItemPossuiIcone(pItem) && isItemPossuiCor(pItem)) && pItem.isTemImagemPequenaAdicionada()) {
-            if (pItem.getImgPequena() != null) {
-
-                MAPA_ENTIDADES.put(pItem, TIPO_VISUALIZACAO.IMAGEM);
-                return MAPA_ENTIDADES.get(pItem);
+                    MAPA_ENTIDADES.put(pItem, TIPO_VISUALIZACAO.IMAGEM);
+                    return MAPA_ENTIDADES.get(pItem);
+                }
             }
         }
 
@@ -150,46 +153,58 @@ public class ServicoVisualizacaoComponente {
         return null;
     }
 
-    public boolean isItemPossuiIcone(ComoEntidadeSimples pItem) {
+    public boolean isItemPossuiIcone(ComoEntidadeSimplesSomenteLeitura pItem) {
         if (pItem == null) {
             return false;
         }
         return pItem.isTemCampoAnotado(FabTipoAtributoObjeto.ICONE);
     }
 
-    public String getEntidadeSimplesNome(ComoEntidadeSimples pValor) {
-        String conteudo = (String) pValor.getCampoInstanciadoByAnotacao(FabTipoAtributoObjeto.NOME).getValorTextoFormatado();
-        if (conteudo == null) {
-            return pValor.getNome();
+    public String getEntidadeSimplesNome(ComoEntidadeSimplesSomenteLeitura pValor) {
+        if (pValor == null) {
+            return null;
         }
-        return conteudo;
+        if (pValor instanceof ComoEntidadeReflexivel) {
+            String conteudo = (String) ((ComoEntidadeReflexivel) pValor).getCampoInstanciadoByAnotacao(FabTipoAtributoObjeto.NOME).getValorTextoFormatado();
+            if (conteudo == null) {
+                return pValor.getNome();
+
+            }
+            return conteudo;
+        }
+
+        return pValor.getNome();
     }
 
-    public boolean isItemPossuiImagemPequena(ComoEntidadeSimples pItem) {
+    public boolean isItemPossuiImagemPequena(ComoEntidadeSimplesSomenteLeitura pItem) {
 
         if (pItem.getImgPequena() == null) {
             return false;
         }
-        return pItem.isTemImagemPequenaAdicionada();
+        if (pItem instanceof ComoEntidadeSimples) {
+
+            return ((ComoEntidadeSimples) pItem).isTemImagemPequenaAdicionada();
+        }
+        return false;
     }
 
-    public boolean isItemPossuiCor(ComoEntidadeSimples pItem) {
+    public boolean isItemPossuiCor(ComoEntidadeSimplesSomenteLeitura pItem) {
         return pItem.isTemCampoAnotado(FabTipoAtributoObjeto.COR);
     }
 
-    public boolean visualizarEstiloStatus(ComoEntidadeSimples pValor) {
+    public boolean visualizarEstiloStatus(ComoEntidadeSimplesSomenteLeitura pValor) {
         return getTipoVisualizacao(pValor).equals(TIPO_VISUALIZACAO.ICONE_COLORIDO_NOME);
     }
 
-    public boolean visualizarEstiloNomeImagem(ComoEntidadeSimples pValor) {
+    public boolean visualizarEstiloNomeImagem(ComoEntidadeSimplesSomenteLeitura pValor) {
         return getTipoVisualizacao(pValor).equals(TIPO_VISUALIZACAO.IMAGEM);
     }
 
-    public boolean visualizarEstiloNomeSimples(ComoEntidadeSimples pValor) {
+    public boolean visualizarEstiloNomeSimples(ComoEntidadeSimplesSomenteLeitura pValor) {
         return getTipoVisualizacao(pValor).equals(TIPO_VISUALIZACAO.APENAS_NOME);
     }
 
-    public boolean visualizarEstiloIcone(ComoEntidadeSimples pValor) {
+    public boolean visualizarEstiloIcone(ComoEntidadeSimplesSomenteLeitura pValor) {
         return getTipoVisualizacao(pValor).equals(TIPO_VISUALIZACAO.ICONE);
 
     }

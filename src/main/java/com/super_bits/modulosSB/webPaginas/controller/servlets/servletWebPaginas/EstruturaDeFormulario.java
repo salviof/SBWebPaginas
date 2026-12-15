@@ -195,7 +195,7 @@ public class EstruturaDeFormulario implements ItfEstruturaDeFormuario {
             }
 
             if (!enviado) {
-                if (!pr.getTipoEntidade().equals(Void.class)) {
+                if (pr.getTipoEntidade() != null && !pr.getTipoEntidade().equals(Void.class)) {
                     if (mapaParametrosEnviados.containsKey(pr.getTipoEntidade().getSimpleName())) {
                         ComoEntidadeSimples entidade = ((ComoEntidadeSimples) mapaParametrosEnviados.get(pr.getTipoEntidade().getSimpleName()).get(0));
                         url += "/" + UtilCRCStringSlugs.gerarSlugSimples(entidade.getNome()).replace("-", "_") + "-" + entidade.getId();

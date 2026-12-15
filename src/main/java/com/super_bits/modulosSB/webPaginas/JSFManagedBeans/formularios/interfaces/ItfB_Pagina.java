@@ -231,4 +231,6 @@ public interface ItfB_Pagina extends ItfB_PaginaSimples, ItfB_PaginaComEntityMan
     @Deprecated
     public String getLinkRotulo();
 
+    public String getPaginaInstanciaID();
+
 }

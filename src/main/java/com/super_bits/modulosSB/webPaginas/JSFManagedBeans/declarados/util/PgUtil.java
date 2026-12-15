@@ -2,6 +2,7 @@ package com.super_bits.modulosSB.webPaginas.JSFManagedBeans.declarados.util;
 
 import com.google.common.collect.Lists;
 import com.sun.faces.facelets.el.TagValueExpression;
+import com.super_bits.modulos.SBAcessosModel.model.acoes.AcaoFormModalEntidade;
 import com.super_bits.modulosSB.SBCore.ConfigGeral.SBCore;
 import com.super_bits.modulosSB.SBCore.UtilGeral.UtilCRCDataHora;
 import com.super_bits.modulosSB.SBCore.UtilGeral.UtilCRCNumeros;
@@ -1059,6 +1060,32 @@ public class PgUtil implements Serializable {
 
     public String exibirModal(Map<String, Object> pOpcoesPrimefaces, String pFormularioModal) {
         return exibirModal(pOpcoesPrimefaces, new HashMap<>(), pFormularioModal);
+    }
+
+    private String getAlturaModalListagem() {
+        try {
+            int altura = getSessao().getTelaUsuario().getY() - 100;
+            if (altura > 200) {
+                return altura + "px";
+            }
+        } catch (Throwable t) {
+            // sem informação da tela: usa altura padrão
+        }
+        return "600px";
+    }
+
+    public void exibirModalPersonalizado(AcaoFormModalEntidade acaoModal) {
+        Map<String, Object> opcoes = new HashMap<>();
+        opcoes.put("resizable", true);
+        opcoes.put("draggable", true);
+        opcoes.put("closable", true);
+        opcoes.put("modal", true);
+        opcoes.put("width", "95%");
+        opcoes.put("height", getAlturaModalListagem());
+        opcoes.put("contentWidth", "100%");
+        opcoes.put("contentHeight", "100%");
+        opcoes.put("headerElement", "customheader");
+        exibirModal(opcoes, acaoModal.getXhtml());
     }
 
     /**

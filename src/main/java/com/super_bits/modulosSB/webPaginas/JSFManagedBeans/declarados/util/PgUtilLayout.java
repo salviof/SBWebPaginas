@@ -21,6 +21,8 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import com.super_bits.modulosSB.SBCore.modulos.view.fabricasCompVisual.ComoComponenteVisualSB;
 import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.acoes.ComoAcaoDoSistema;
+import com.super_bits.modulosSB.SBCore.modulos.view.telas.layout.ItfColunaTela;
+import com.super_bits.modulosSB.SBCore.modulos.view.telas.layout.ItfLayoutComponentesEmTela;
 
 /**
  *
@@ -39,7 +41,7 @@ public class PgUtilLayout implements Serializable {
     private PgUtil paginaUtil;
 
     @Deprecated
-    public LayoutComponentesEmTelaComGrupoDeAcoes gerarLayout(ItfGrupoCampos pGrupoCampo, List<ComoAcaoDoSistema> pAcoes) {
+    public ItfLayoutComponentesEmTela gerarLayout(ItfGrupoCampos pGrupoCampo, List<ComoAcaoDoSistema> pAcoes) {
         if (pGrupoCampo == null) {
             throw new UnsupportedOperationException("o Grupo de campos para montagem da lista é nulo");
         }
@@ -47,7 +49,7 @@ public class PgUtilLayout implements Serializable {
     }
 
     @Deprecated
-    public LayoutComponentesEmTelaComGrupoDeAcoes gerarLayout(ItfGrupoCampos pGrupoCampo, ComoAcaoDoSistema pAcoes) {
+    public ItfLayoutComponentesEmTela gerarLayout(ItfGrupoCampos pGrupoCampo, ComoAcaoDoSistema pAcoes) {
         if (pGrupoCampo == null) {
             throw new UnsupportedOperationException("o Grupo de campos para montagem da lista é nulo");
         }
@@ -55,30 +57,30 @@ public class PgUtilLayout implements Serializable {
     }
 
     @Deprecated
-    public LayoutComponentesEmTela gerarLayout(ItfGrupoCampos pGrupoCampo) {
+    public ItfLayoutComponentesEmTela gerarLayout(ItfGrupoCampos pGrupoCampo) {
         return gerarLayoutGrupoCampo(pGrupoCampo);
     }
 
-    public LayoutComponentesEmTela gerarLayoutGrupoCampo(ItfGrupoCampos pGrupoCampo) {
+    public ItfLayoutComponentesEmTela gerarLayoutGrupoCampo(ItfGrupoCampos pGrupoCampo) {
         return paginaAtual.getInfoPagina().getComoFormularioWeb().getInfoLayout().gerarLayout(pGrupoCampo);
     }
 
-    public LayoutComponentesEmTela gerarLayoutGrupoCampoSeletorItem(ItfGrupoCampos pGrupoCampo) {
+    public ItfLayoutComponentesEmTela gerarLayoutGrupoCampoSeletorItem(ItfGrupoCampos pGrupoCampo) {
         return paginaAtual.getInfoPagina().getComoFormularioWeb().getInfoLayout().gerarLayout(pGrupoCampo, ACAO_SELECAO_REGISTRO);
     }
 
-    public LayoutComponentesEmTelaComGrupoDeAcoes getLayoutCamposComAcao(ItfGrupoCampos pGrupoCampo, List<ComoAcaoDoSistema> pAcoes) {
+    public ItfLayoutComponentesEmTela getLayoutCamposComAcao(ItfGrupoCampos pGrupoCampo, List<ComoAcaoDoSistema> pAcoes) {
 
         return paginaAtual.getInfoPagina().getComoFormularioWeb().getInfoLayout().gerarLayout(pGrupoCampo, pAcoes);
     }
 
     @Deprecated
-    public ColunaTela getColunaLayoutByNomeCampoCompletoComGrupo(String pNomeCampo) {
+    public ItfColunaTela getColunaLayoutByNomeCampoCompletoComGrupo(String pNomeCampo) {
         return paginaAtual.getInfoPagina().getComoFormularioWeb().getInfoLayout().getColunaLayoutByNomeCampoCompletoComGrupo(pNomeCampo);
     }
 
     @Deprecated
-    public ColunaTela getUltimaColunaDoLayoyt(String pNomeLayout) {
+    public ItfColunaTela getUltimaColunaDoLayoyt(String pNomeLayout) {
         return paginaAtual.getInfoPagina().getComoFormularioWeb().getInfoLayout().getUltimaColunaDoLayoyt(pNomeLayout);
     }
 

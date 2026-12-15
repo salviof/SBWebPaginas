@@ -242,4 +242,10 @@ public abstract class MB_PaginaAtual implements Serializable {
         }
     }
 
+    public void estouAquiComATelaAberta() {
+        if (getInfoPagina() instanceof ComoPaginaViewScoped) {
+            ((ComoPaginaViewScoped) getInfoPagina()).registrarSinalDeVida();
+        }
+    }
+
 }

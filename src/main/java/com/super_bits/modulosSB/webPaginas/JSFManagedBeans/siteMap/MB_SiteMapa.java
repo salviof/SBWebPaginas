@@ -2,19 +2,17 @@ package com.super_bits.modulosSB.webPaginas.JSFManagedBeans.siteMap;
 
 import com.super_bits.modulosSB.SBCore.ConfigGeral.SBCore;
 import com.super_bits.modulosSB.SBCore.UtilGeral.MapaAcoesSistema;
-import com.super_bits.modulosSB.SBCore.UtilGeral.UtilCRCReflexao;
 import com.super_bits.modulosSB.SBCore.UtilGeral.UtilCRCStringsMaiuculoMinusculo;
 import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.permissoes.ItfAcaoGerenciarEntidade;
 import com.super_bits.modulosSB.webPaginas.JSFBeans.modal.PgModalSBJSF;
 import com.super_bits.modulosSB.webPaginas.JSFManagedBeans.formularios.interfaces.ItfB_PaginaSimples;
 import com.super_bits.modulosSB.webPaginas.JSFManagedBeans.formularios.interfaces.ItfSiteMapa;
-import com.super_bits.modulosSB.webPaginas.JSFManagedBeans.formularios.reflexao.anotacoes.InfoPagina;
 import com.super_bits.modulosSB.webPaginas.controller.servlets.servletWebPaginas.EstruturaDeFormulario;
 import com.super_bits.modulosSB.webPaginas.util.UtilSBWPServletTools;
 import com.super_bits.modulosSB.webPaginas.util.UtilSBWP_JSFTools;
-import java.util.List;
 import org.coletivojava.fw.api.tratamentoErros.FabErro;
 import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.acoes.ComoAcaoDoSistema;
+import com.super_bits.modulosSB.SBCore.modulos.Controller.fabricas.FabTipoAcaoSistemaGenerica;
 
 public abstract class MB_SiteMapa implements ItfSiteMapa {
 
@@ -32,7 +30,10 @@ public abstract class MB_SiteMapa implements ItfSiteMapa {
                     return (ItfB_PaginaSimples) UtilSBWPServletTools.getBeanByNamed(UtilCRCStringsMaiuculoMinusculo.getPrimeiraLetraMinuscula(PgModalSBJSF.class.getSimpleName()), PgModalSBJSF.class);
                 } else {
                     ComoAcaoDoSistema acao = MapaAcoesSistema.getAcaoDoSistemaByFormulario(xhtmlGerenciarPG);
-
+                    if (acao.getTipoAcaoGenerica().equals(FabTipoAcaoSistemaGenerica.FORMULARIO_MODAL)) {
+                        PgModalSBJSF beanModal = (PgModalSBJSF) UtilSBWPServletTools.getBeanByNamed(UtilCRCStringsMaiuculoMinusculo.getPrimeiraLetraMinuscula(PgModalSBJSF.class.getSimpleName()), PgModalSBJSF.class);
+                        return beanModal.getPaginaVinculada();
+                    }
                     acaoGestao = MapaDeFormularios.getEstruturaByXHTMLDeGestao(acao.getAcaoDeGestaoEntidade().getXhtml()).getAcaoGestaoVinculada();
                 }
             } else {

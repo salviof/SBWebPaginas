@@ -50,6 +50,8 @@ import com.super_bits.modulosSB.webPaginas.JSFManagedBeans.siteMap.MapaDeFormula
 
 import com.super_bits.modulosSB.webPaginas.controller.servletes.tratamentoErro.ErroSBCriticoWeb;
 import com.super_bits.modulos.SBAcessosModel.view.FabAcaoPaginasDoSistema;
+import com.super_bits.modulosSB.Persistencia.dao.DriversConexao.DriverFWBancoJPANativo;
+import com.super_bits.modulosSB.SBCore.ConfigGeral.CarameloCode;
 import com.super_bits.modulosSB.webPaginas.controller.servlets.WebPaginasServlet;
 import com.super_bits.modulosSB.webPaginas.controller.servlets.servletWebPaginas.ConfiguracoesDeFormularioPorUrl;
 import com.super_bits.modulosSB.webPaginas.controller.servlets.servletWebPaginas.EstruturaDeFormulario;
@@ -83,10 +85,12 @@ import org.primefaces.component.commandbutton.CommandButton;
 import com.super_bits.modulosSB.SBCore.modulos.comunicacao.ComoDialogo;
 import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.acoes.ComoAcaoDoSistema;
 import com.super_bits.modulosSB.SBCore.modulos.Controller.Interfaces.permissoes.ItfAcaoFormularioEntidade;
+import com.super_bits.modulosSB.SBCore.modulos.Mensagens.FabMensagens;
 import com.super_bits.modulosSB.webPaginas.JSFManagedBeans.formularios.reflexao.ComoEntidadeNoDominio;
 import com.super_bits.modulosSB.SBCore.modulos.comunicacao.ComoTipoRespostaComunicacao;
 import com.super_bits.modulosSB.SBCore.modulos.objetos.dialogo.resposta.RespostaComunicacao;
 import com.super_bits.modulosSB.SBCore.modulos.servicosCore.ErroDetectandoTelaBloqueio;
+import java.util.Date;
 import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class B_Pagina implements Serializable, ItfB_Pagina {
@@ -101,6 +105,13 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
     @Inject()
     private PgUtil paginaUtil;
 
+    // volatile: escrito pela thread da requisição, lido pela thread do monitor
+    protected volatile Date ultmiaInteracaoUsuario = new Date();
+    private static final int LIMITE_INATIVIDADE_MINIMO_SEGUNDOS = 1260;// 21 min (o JS envia sinal de vida a cada 20 min)
+    private int limiteInatividadeSegundos = LIMITE_INATIVIDADE_MINIMO_SEGUNDOS;
+
+    private transient MonitorVidaView monitorVida;
+
     protected abstract String defineTitulo();
 
     protected abstract String defineNomeLink();
@@ -108,7 +119,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
     protected abstract String defineDescricao();
     private boolean anotacoesConfiguradas = false;
     private String tagUsada;
-    @Deprecated
+    @Deprecated//TODO: Porque isso está marcado como  depreciado?
     private String titulo;
     @Deprecated
     private String linkRotulo;
@@ -594,6 +605,9 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
     public void fecharPagina() {
         try {
             UtilSBPersistencia.fecharEM(emPagina);
+            if (monitorVida != null) {
+                monitorVida.parar();
+            }
         } catch (Throwable t) {
 
         }
@@ -936,7 +950,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
                 if (!acaoSelecionada.isPrecisaPermissao()) {
                     return true;
                 }
-                if (!SBCore.getCentralDeSessao().getSessaoAtual().isAcessoPermitido(acaoSelecionada)) {
+                if (!CarameloCode.getServicoSessao().getSessaoAtual().isAcessoPermitido(acaoSelecionada)) {
                     xhtmlAcaoAtual = FabAcaoPaginasDoSistema.PAGINA_NATIVA_ACESSO_NEGADO_FRM_SUB_FORM.getRegistro().getComoFormulario().getXhtml();
                     atualizarIdAreaExibicaoAcaoSelecionada();
                     return false;
@@ -973,8 +987,8 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
                     } else {
                         atualizarIdAreaExibicaoAcaoSelecionada();
                     }
-                    if (!SBCore.isEmModoProducao()) {
-                        SBCore.soutInfoDebug("Xhtml alterado para" + xhtmlAcaoAtual + " Solicitado alteração Ajax Area:" + idAreaExbicaoAcaoSelecionada);
+                    if (!CarameloCode.isEmModoProducao()) {
+                        CarameloCode.getServicoLogEventos().registrarLogDeEvento(FabMensagens.AVISO, "Xhtml alterado para" + xhtmlAcaoAtual + " Solicitado alteração Ajax Area:" + idAreaExbicaoAcaoSelecionada);
                     }
                 } else {
                     //        System.out.println("Info: O Managebean já estava no estado da ação:" + acaoSelecionada.getNomeUnico());
@@ -983,7 +997,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
                 xhtmlAcaoAtual = FabAcaoPaginasDoSistema.PAGINA_NATIVA_ACESSO_NEGADO_FRM_SUB_FORM.getRegistro().getComoFormulario().getXhtml();
             }
         } catch (Throwable t) {
-            SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro alterando formulario", t);
+            CarameloCode.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro alterando formulario", t);
         }
     }
 
@@ -1075,7 +1089,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
             }
 
         } catch (Throwable t) {
-            SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro executando ação selecionada da pagina" + this.getClass().getSimpleName(), t);
+            CarameloCode.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro executando ação selecionada da pagina" + this.getClass().getSimpleName(), t);
         }
 
     }
@@ -1103,7 +1117,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
                 acoesDaPagina.add((ComoAcaoDoSistema) cp.get(this));
             }
         } catch (Throwable t) {
-            SBCore.RelatarErro(FabErro.PARA_TUDO, "Erro obtendo Ação do sistema", t);
+            CarameloCode.RelatarErro(FabErro.PARA_TUDO, "Erro obtendo Ação do sistema", t);
         }
 
         return acoesDaPagina;
@@ -1206,7 +1220,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
 
             }
         } catch (Throwable t) {
-            SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro execuntando metodo abre pagina de " + this.getClass().getSimpleName(), t);
+            CarameloCode.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro execuntando metodo abre pagina de " + this.getClass().getSimpleName(), t);
         }
     }
 
@@ -1229,7 +1243,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
                 ((ModalDadosPaginaSimples) modalAtual).setEntidadeSelecionada(getBeanSelecionado());
             }
         } catch (Throwable t) {
-            SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro Obtendo modal Atual da pagina atual" + getClass().getSimpleName(), t);
+            CarameloCode.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro Obtendo modal Atual da pagina atual" + getClass().getSimpleName(), t);
         }
         return modalAtual;
     }
@@ -1388,14 +1402,14 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
 
         } catch (Throwable t) {
 
-            SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Errro adicionando conversa à pagina", t);
+            CarameloCode.RelatarErro(FabErro.SOLICITAR_REPARO, "Errro adicionando conversa à pagina", t);
         }
     }
 
     @Override
     public ComoDialogo getComunincacaoAguardandoResposta() {
 
-        return SBCore.getServicoComunicacao().getArmazenamento().getDialogoAtivoByCodigoSelo(codigoComunicacaoAguardandoRespostaAtual);
+        return CarameloCode.getServicoComunicacao().getArmazenamento().getDialogoAtivoByCodigoSelo(codigoComunicacaoAguardandoRespostaAtual);
 
     }
 
@@ -1409,7 +1423,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
         try {
             return (ItfB_PaginaComEtapaVinculada) this;
         } catch (Throwable t) {
-            SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "A pagina não implementa" + ItfB_PaginaComEtapaVinculada.class.getSimpleName(), t);
+            CarameloCode.RelatarErro(FabErro.SOLICITAR_REPARO, "A pagina não implementa" + ItfB_PaginaComEtapaVinculada.class.getSimpleName(), t);
             return null;
         }
     }
@@ -1424,7 +1438,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
                 throw new UnsupportedOperationException(this.getClass().getSimpleName() + " não implementa " + ItfB_Pagina.class.getSimpleName());
             }
         } catch (Throwable t) {
-            SBCore.RelatarErro(FabErro.PARA_TUDO, "Erro obtendo pagina como pagina de Gestão MB", t);
+            CarameloCode.RelatarErro(FabErro.PARA_TUDO, "Erro obtendo pagina como pagina de Gestão MB", t);
             return null;
         }
     }
@@ -1546,7 +1560,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
                 }
 
             } catch (Throwable t) {
-                SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro Obtendo Método vinculado a ação de controller da ação" + acaoSelecionada, t);
+                CarameloCode.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro Obtendo Método vinculado a ação de controller da ação" + acaoSelecionada, t);
             }
         } else {
             throw new UnsupportedOperationException("Não foi encontrado um método padrão para a ação " + acaoSelecionada);
@@ -1577,7 +1591,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
             }
             return resp;
         } catch (Throwable t) {
-            SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro ao executar método por implementação padrão", t);
+            CarameloCode.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro ao executar método por implementação padrão", t);
             return null;
         }
     }
@@ -1624,7 +1638,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
     }
 
     protected void autoExecProximaAcaoAposController(ComoAcaoController pAcaoController, ItfRespostaAcaoDoSistema pResposta) {
-
+        ultmiaInteracaoUsuario = new Date();
         if ((pResposta == null)) {
             ItfAcaoFormulario ultimoForm = getAcaoUltimoFormularioExecutado();
             if (ultimoForm != null) {
@@ -1652,7 +1666,7 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
                         }
 
                     } catch (Throwable t) {
-                        SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro configurando Bean selecionado por retorno em resposta", t);
+                        CarameloCode.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro configurando Bean selecionado por retorno em resposta", t);
                     }
                 }
             }
@@ -1741,6 +1755,47 @@ public abstract class B_Pagina implements Serializable, ItfB_Pagina {
             getAcaoVinculada().getAcoesVinculadasTipoNovoRegistro().stream().forEach(acoesNovoRegistro::add);
         }
         return acoesNovoRegistro;
+    }
+
+    /**
+     * Limite personalizado de inatividade (sem sinal de vida) antes da página
+     * expirar. Nunca abaixo de 21 minutos.
+     */
+    protected void setLimiteInatividadeSegundos(int pSegundos) {
+        if (this instanceof ComoPaginaViewScoped) {
+            throw new UnsupportedOperationException("Permitido apenas para paginas ViewEscoped, que implementam a interface" + ComoPaginaViewScoped.class.getSimpleName());
+        }
+        limiteInatividadeSegundos = Math.max(LIMITE_INATIVIDADE_MINIMO_SEGUNDOS, pSegundos);
+    }
+
+    public int getLimiteInatividadeSegundos() {
+        return Math.max(LIMITE_INATIVIDADE_MINIMO_SEGUNDOS, limiteInatividadeSegundos);
+    }
+
+    /**
+     * @return milissegundos até a página expirar (<= 0: expirada)
+     */
+    public long getMsRestantesParaExpirar() {
+        long inativoMs = System.currentTimeMillis() - ultmiaInteracaoUsuario.getTime();
+        return getLimiteInatividadeSegundos() * 1000L - inativoMs;
+    }
+
+    /**
+     * Chamado pelo JS da tela a cada 20 minutos.
+     */
+    public void registrarSinalDeVida() {
+        ultmiaInteracaoUsuario = new Date();
+        if (monitorVida == null || !monitorVida.isAtivo()) {
+            iniciarMonitorVida(); // ex.: view desserializada perde o monitor (transient)
+        }
+    }
+
+    private void iniciarMonitorVida() {
+        if (SBCore.isEmModoDesenvolvimento() || !(this instanceof ComoPaginaViewScoped)) {
+            return;
+        }
+        monitorVida = new MonitorVidaView((ComoPaginaViewScoped) this);
+        monitorVida.iniciar();
     }
 
 }

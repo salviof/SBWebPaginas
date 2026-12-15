@@ -76,7 +76,7 @@ import com.super_bits.modulosSB.SBCore.modulos.comunicacao.ComoDialogo;
  * @version 1.0
  *
  */
-public abstract class MB_paginaCadastroEntidades<T extends ComoEntidadeSimples> extends MB_PaginaConversation implements ItfPaginaGerenciarEntidade<T> {
+public abstract class MB_paginaCadastroEntidades<T extends ComoEntidadeSimples> extends MB_PaginaConversation implements ItfPaginaGerenciarEntidade<T>, ComoPaginaViewScoped {
 
     private T entidadeSelecionada;
     private List<T> entidadesListadas;
@@ -1391,6 +1391,11 @@ public abstract class MB_paginaCadastroEntidades<T extends ComoEntidadeSimples> 
     @Override
     public boolean isTemAcoesMultiplasNovoRegistro() {
         return ItfPaginaGerenciarEntidade.super.isTemAcoesMultiplasNovoRegistro(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
+    }
+
+    @Override
+    public void fecharPagina() {
+        super.fecharPagina(); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/OverriddenMethodBody
     }
 
 }
