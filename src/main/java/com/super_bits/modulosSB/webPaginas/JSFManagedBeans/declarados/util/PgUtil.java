@@ -1437,6 +1437,21 @@ public class PgUtil implements Serializable {
         }
     }
 
+    public String gerarDataHoraResumido(Date pDataHora) {
+        try {
+            if (pDataHora == null) {
+                return null;
+            }
+            Locale local = new Locale("pt", "BR");
+
+            SimpleDateFormat formatador = new SimpleDateFormat("EE, dd/MMM 'às' HH:mm", local);
+            return formatador.format(pDataHora);
+        } catch (Throwable t) {
+            SBCore.RelatarErro(FabErro.SOLICITAR_REPARO, "Erro formantando data", t);
+            return null;
+        }
+    }
+
     public String gerarDataHoraTexto(Date pDataHora) {
         if (pDataHora == null) {
             return null;
